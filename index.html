@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Spelling Space Quest - Fun Educational Word Game</title>
+  <meta name="description" content="Help your children learn spelling with Spelling Space Quest! A fun, interactive, rocket-themed hangman game with speech synthesis, audio effects, and parent-customized spelling lists.">
+  <!-- Google Fonts for playful and clean look -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Outfit:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Starfield background (dynamic canvas particles will be created in JS, but we've static star layers in CSS too) -->
+  <div class="stars-bg"></div>
+  <div class="twinkling-bg"></div>
+
+  <!-- App Wrapper -->
+  <div class="app-container">
+    
+    <!-- Top Nav / Header -->
+    <header class="app-header">
+      <div class="header-logo">
+        <span class="logo-emoji">🚀</span>
+        <h1>Spelling Space Quest</h1>
+      </div>
+      
+      <!-- Stats & Controls -->
+      <div class="header-controls">
+        <div class="stat-badge star-badge" id="starBadge">
+          <span class="stat-icon">⭐</span>
+          <span id="starCount">0</span>
+        </div>
+        <div class="stat-badge streak-badge" id="streakBadge">
+          <span class="stat-icon">🔥</span>
+          <span id="streakCount">0</span>
+        </div>
+        <button class="icon-button settings-btn" id="openSettingsBtn" aria-label="Open Settings" title="Parent Dashboard">
+          ⚙️
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Game Board -->
+    <main class="game-board">
+      
+      <!-- Left Panel: SVG Rocket Scene -->
+      <section class="visualizer-card card">
+        <div class="fuel-indicator-wrapper">
+          <div class="fuel-title">ROCKET FUEL</div>
+          <div class="fuel-cells" id="fuelCells">
+            <!-- 6 Fuel bars will be generated dynamically -->
+          </div>
+        </div>
+        
+        <div class="svg-container">
+          <!-- Space Rocket SVG scene -->
+          <svg viewBox="0 0 400 400" id="rocketSvg" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <!-- Color Gradients -->
+              <linearGradient id="skyGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#0b001a" />
+                <stop offset="100%" stop-color="#1c0a35" />
+              </linearGradient>
+              <linearGradient id="rocketBodyGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#ffffff" />
+                <stop offset="50%" stop-color="#e0e6ed" />
+                <stop offset="100%" stop-color="#b8c2cc" />
+              </linearGradient>
+              <linearGradient id="rocketNoseGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#ff3366" />
+                <stop offset="100%" stop-color="#ff0044" />
+              </linearGradient>
+              <linearGradient id="rocketFinGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#a357ff" />
+                <stop offset="100%" stop-color="#7928ca" />
+              </linearGradient>
+              <linearGradient id="flameGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#ffea00" />
+                <stop offset="50%" stop-color="#ff7b00" />
+                <stop offset="100%" stop-color="#ff0000" stop-opacity="0" />
+              </linearGradient>
+              <radialGradient id="shieldGrad" cx="50%" cy="50%" r="50%">
+                <stop offset="70%" stop-color="#00f2fe" stop-opacity="0" />
+                <stop offset="100%" stop-color="#00f2fe" stop-opacity="0.6" />
+              </radialGradient>
+            </defs>
+
+            <!-- Background Sky inside SVG -->
+            <rect width="100%" height="100%" fill="url(#skyGrad)" rx="20" />
+            
+            <!-- Twinkling stars in SVG -->
+            <g id="svgStars">
+              <circle cx="50" cy="80" r="1.5" fill="#fff" opacity="0.8" />
+              <circle cx="120" cy="50" r="1" fill="#fff" opacity="0.5" />
+              <circle cx="320" cy="90" r="2" fill="#fff" opacity="0.9" />
+              <circle cx="350" cy="200" r="1" fill="#fff" opacity="0.6" />
+              <circle cx="70" cy="250" r="1.5" fill="#fff" opacity="0.7" />
+              <circle cx="280" cy="40" r="1" fill="#fff" opacity="0.4" />
+              <circle cx="220" cy="110" r="2.5" fill="#fff" opacity="0.9" class="pulse-star" />
+            </g>
+
+            <!-- Moon/Planet background -->
+            <circle cx="380" cy="50" r="80" fill="#2d1254" />
+            <circle cx="380" cy="50" r="70" fill="#3c1b6b" />
+
+            <!-- Launchpad Ground -->
+            <ellipse cx="200" cy="380" rx="160" ry="30" fill="#4d5366" />
+            <rect x="180" y="340" width="40" height="20" fill="#2d303d" />
+            <line x1="180" y1="360" x2="220" y2="360" stroke="#1d1f27" stroke-width="2" />
+            
+            <!-- Shield Bubble (flashes on mistake or shield hit) -->
+            <circle id="shieldBubble" cx="200" cy="210" r="120" fill="url(#shieldGrad)" stroke="#00f2fe" stroke-width="2" opacity="0" />
+
+            <!-- Rocket Group -->
+            <g id="rocketGroup">
+              <!-- Rocket Flames (Visible on Launch) -->
+              <path id="rocketFlames" d="M185 300 L200 360 L215 300 Z" fill="url(#flameGrad)" opacity="0" />
+              <path id="rocketFlames2" d="M190 300 L200 340 L210 300 Z" fill="#ffea00" opacity="0" />
+
+              <!-- Left Fin -->
+              <path d="M170 250 L145 290 L170 290 Z" fill="url(#rocketFinGrad)" />
+              <!-- Right Fin -->
+              <path d="M230 250 L255 290 L230 290 Z" fill="url(#rocketFinGrad)" />
+              <!-- Center Booster Nozzle -->
+              <rect x="188" y="290" width="24" height="10" fill="#555" rx="2" />
+
+              <!-- Rocket Body (Fuselage) -->
+              <path d="M170 170 C170 140 170 120 200 80 C230 120 230 140 230 170 L230 290 L170 290 Z" fill="url(#rocketBodyGrad)" />
+              
+              <!-- Rocket Nose Cone -->
+              <path d="M170 140 C170 120 185 95 200 80 C215 95 230 120 230 140 Z" fill="url(#rocketNoseGrad)" />
+
+              <!-- Circular Cabin Window -->
+              <circle cx="200" cy="160" r="18" fill="#1d2d50" stroke="#a357ff" stroke-width="3" />
+              <!-- Window Glass Reflection -->
+              <path d="M185 160 A15 15 0 0 1 200 145" fill="none" stroke="#fff" stroke-width="2" opacity="0.6" />
+
+              <!-- Cute Astronaut Mascot Inside Window -->
+              <g id="mascotInside">
+                <!-- Suit Helmet -->
+                <circle cx="200" cy="162" r="11" fill="#fff" />
+                <!-- Visor -->
+                <ellipse cx="200" cy="161" rx="8" ry="6" fill="#00e5ff" />
+                <!-- Visor Reflection -->
+                <ellipse cx="198" cy="159" rx="3" ry="2" fill="#fff" opacity="0.7" />
+                <!-- Mascot Eyes inside visor -->
+                <circle cx="198" cy="162" r="1" fill="#000" />
+                <circle cx="202" cy="162" r="1" fill="#000" />
+              </g>
+            </g>
+
+            <!-- Floating Meteoroids (appear on wrong guesses) -->
+            <g id="meteoroids">
+              <path id="meteor1" class="meteor" d="M 60,120 Q 50,110 55,100 T 70,105 T 60,120" fill="#755845" opacity="0" />
+              <path id="meteor2" class="meteor" d="M 320,160 Q 315,150 322,145 T 330,152 T 320,160" fill="#5c4538" opacity="0" />
+              <path id="meteor3" class="meteor" d="M 100,280 Q 95,275 100,270 T 110,272 T 100,280" fill="#8f6b54" opacity="0" />
+            </g>
+          </svg>
+        </div>
+      </section>
+
+      <!-- Right Panel: Controls & Word Input -->
+      <section class="gameplay-card card">
+        
+        <!-- Level & Category Selector Header inside Card -->
+        <div class="selectors-container">
+          <div class="difficulty-row">
+            <span class="selector-label">Grade:</span>
+            <div class="category-scroll-container" id="gradeScroll">
+              <button class="category-pill active" data-grade="1">Grade 1</button>
+              <button class="category-pill" data-grade="2">Grade 2</button>
+              <button class="category-pill" data-grade="3">Grade 3</button>
+              <button class="category-pill" data-grade="4">Grade 4</button>
+              <button class="category-pill" data-grade="5">Grade 5</button>
+              <button class="category-pill" data-grade="6">Grade 6</button>
+              <button class="category-pill" data-grade="7">Grade 7</button>
+              <button class="category-pill" data-grade="8">Grade 8</button>
+            </div>
+          </div>
+          
+          <div class="category-row">
+            <span class="selector-label">Category:</span>
+            <div class="category-scroll-container" id="categoryScroll">
+              <button class="category-pill active" data-category="animals">🦁 Animals</button>
+              <button class="category-pill" data-category="colors">🎨 Colors</button>
+              <button class="category-pill" data-category="fruits">🍎 Fruits</button>
+              <button class="category-pill" data-category="school">✏️ School</button>
+              <button class="category-pill" data-category="space">🌌 Space</button>
+              <button class="category-pill hide" id="customCategoryPill" data-category="custom">⭐ Custom</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Word Blanks Display -->
+        <div class="word-display-wrapper">
+          <div class="word-display" id="wordDisplay">
+            <!-- Letters like _ _ _ _ go here -->
+          </div>
+        </div>
+
+        <!-- Hint & Audio Spelling Help Bar -->
+        <div class="help-buttons-row">
+          <button class="action-button primary-action-btn" id="pronounceWordBtn" aria-label="Listen to Word">
+            <span class="btn-emoji">🔊</span> Hear Word
+          </button>
+          
+          <button class="action-button secondary-action-btn" id="getHintBtn" aria-label="Get Hint">
+            <span class="btn-emoji">💡</span> Get Hint
+          </button>
+        </div>
+
+        <!-- Dynamic Hint Panel -->
+        <div class="hint-panel" id="hintPanel">
+          <div class="hint-text-label">Clue:</div>
+          <div class="hint-text" id="hintText">Click "Get Hint" to read a clue.</div>
+        </div>
+
+        <!-- Interactive Virtual Keyboard -->
+        <div class="keyboard-wrapper">
+          <div class="keyboard" id="virtualKeyboard">
+            <!-- Keys A-Z will be generated dynamically -->
+          </div>
+        </div>
+
+      </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="app-footer">
+      <p>Made with love for learning • Spelling Space Quest © 2026</p>
+    </footer>
+  </div>
+
+  <!-- Parent Settings Modal Dashboard -->
+  <div class="modal-overlay" id="settingsModal">
+    <div class="modal-container card">
+      <header class="modal-header">
+        <h2>👨‍👩‍👧 Parent Dashboard</h2>
+        <button class="close-modal-btn" id="closeSettingsBtn" aria-label="Close Settings">×</button>
+      </header>
+      
+      <!-- Modal Tab Headers -->
+      <div class="modal-tabs">
+        <button class="tab-link active" data-tab="tab-settings">⚙️ Settings</button>
+        <button class="tab-link" data-tab="tab-custom">✏️ Add Words</button>
+        <button class="tab-link" data-tab="tab-admin">📖 Word Bank Admin</button>
+      </div>
+
+      <div class="modal-body">
+        <!-- TAB 1: Voice & Sound Settings -->
+        <div class="tab-content active" id="tab-settings">
+          <section class="settings-section">
+            <h3>Voice & Sound Settings</h3>
+            <div class="setting-item">
+              <label for="voiceSpeedRange">Speech Speed: <span id="voiceSpeedVal">1.0</span>x</label>
+              <input type="range" id="voiceSpeedRange" min="0.5" max="1.5" step="0.1" value="0.9">
+              <p class="setting-tip">Slow it down for younger children learning letters.</p>
+            </div>
+            <div class="setting-item flex-row">
+              <label for="autoPlaySpeechCheckbox">Auto-Play Word sound on load</label>
+              <input type="checkbox" id="autoPlaySpeechCheckbox" checked>
+            </div>
+            <div class="setting-item flex-row">
+              <label for="soundEffectsCheckbox">Enable Sound Effects</label>
+              <input type="checkbox" id="soundEffectsCheckbox" checked>
+            </div>
+          </section>
+        </div>
+
+        <!-- TAB 2: Custom Word list creation -->
+        <div class="tab-content" id="tab-custom">
+          <section class="settings-section">
+            <h3>Custom Spelling Words</h3>
+            <p class="section-desc">Add spelling lists from school or write custom words for your children to practice!</p>
+            
+            <form class="custom-word-form" id="customWordForm" onsubmit="event.preventDefault();">
+              <div class="form-row">
+                <input type="text" id="customWordInput" placeholder="Enter word (e.g. happy)" pattern="[A-Za-z]+" title="Letters only, please!" required>
+                <input type="text" id="customHintInput" placeholder="Enter clue (e.g. Smiling feeling)" required>
+                <button type="submit" class="add-word-btn" id="addWordBtn">Add Word</button>
+              </div>
+            </form>
+
+            <div class="custom-words-table-wrapper">
+              <table class="custom-words-table">
+                <thead>
+                  <tr>
+                    <th>Word</th>
+                    <th>Clue</th>
+                    <th style="width: 80px;">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="customWordsTableBody">
+                  <!-- Dynamic rows of custom words -->
+                  <tr>
+                    <td colspan="3" class="empty-table-text">No custom words added yet. Add some above!</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+
+        <!-- TAB 3: Word Bank Admin Manager -->
+        <div class="tab-content" id="tab-admin">
+          <section class="settings-section">
+            <h3>Word Bank Administrator</h3>
+            <p class="section-desc">View all spelling words, filter by categories or grades, and move them between grade levels.</p>
+            
+            <!-- Filters & Search Bar -->
+            <div class="admin-filter-row">
+              <select class="admin-filter-select" id="adminCategoryFilter">
+                <option value="all">All Categories</option>
+                <option value="animals">🦁 Animals</option>
+                <option value="colors">🎨 Colors</option>
+                <option value="fruits">🍎 Fruits</option>
+                <option value="school">✏️ School</option>
+                <option value="space">🌌 Space</option>
+                <option value="custom">⭐ Custom</option>
+              </select>
+              
+              <select class="admin-filter-select" id="adminGradeFilter">
+                <option value="all">All Grades</option>
+                <option value="1">Grade 1</option>
+                <option value="2">Grade 2</option>
+                <option value="3">Grade 3</option>
+                <option value="4">Grade 4</option>
+                <option value="5">Grade 5</option>
+                <option value="6">Grade 6</option>
+                <option value="7">Grade 7</option>
+                <option value="8">Grade 8</option>
+              </select>
+              
+              <input type="text" class="admin-search-input" id="adminSearchInput" placeholder="Search word...">
+            </div>
+
+            <!-- Admin Table -->
+            <div class="admin-words-table-wrapper">
+              <table class="admin-words-table">
+                <thead>
+                  <tr>
+                    <th>Word</th>
+                    <th>Category</th>
+                    <th>Clue</th>
+                    <th style="width: 110px;">Grade</th>
+                    <th style="width: 70px;">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="adminWordsTableBody">
+                  <!-- Dynamic rows generated by JS -->
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </div>
+      
+      <footer class="modal-footer">
+        <div class="footer-left-buttons">
+          <button class="modal-btn secondary-btn" id="clearAllCustomBtn">Clear Custom Words</button>
+          <button class="modal-btn secondary-btn" id="resetDbBtn" style="border-color: var(--secondary-color); color: var(--secondary-color);">Reset Database</button>
+        </div>
+        <button class="modal-btn primary-btn" id="saveSettingsBtn">Done</button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- End Game Splash Screen Overlay (Win/Lose Modal) -->
+  <div class="modal-overlay" id="endGameOverlay">
+    <div class="end-game-modal card" id="endGameModal">
+      <div class="modal-badge-container">
+        <div class="end-game-emoji" id="endGameEmoji">🚀</div>
+      </div>
+      <h2 class="end-game-title" id="endGameTitle">SUCCESSFUL LIFTOFF!</h2>
+      
+      <div class="end-game-details">
+        <div class="spelled-word-row">
+          <span class="detail-label">The word was:</span>
+          <span class="spelled-word-val" id="endGameWordVal">ROCKET</span>
+        </div>
+        <div class="word-definition-card">
+          <span class="definition-emoji">📖</span>
+          <p id="endGameWordDefinition">A vehicle used to travel into outer space.</p>
+        </div>
+        <div class="star-earn-message" id="starEarnMessage">
+          You earned <span class="stars-earned-num">⭐ +10 Stars</span>!
+        </div>
+      </div>
+
+      <button class="next-word-btn" id="nextWordBtn">
+        Next Word ➡️
+      </button>
+    </div>
+  </div>
+
+  <!-- Confetti Canvas for Victory Celebrations -->
+  <canvas id="confettiCanvas"></canvas>
+
+  <!-- Load Game Data and scripts -->
+  <script src="words.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
